@@ -68,7 +68,20 @@
       backward-delete-char-untabify-method nil)
 
 (use-package eldoc
-  :ensure nil)
+  :ensure nil
+  :custom
+  ;; keep the echo area to one line, and quiet while the doc buffer is visible
+  (eldoc-echo-area-use-multiline-p nil)
+  (eldoc-echo-area-prefer-doc-buffer t))
+
+(defun meow/toggle-eldoc ()
+  "Show eldoc documentation in another window, or give that window back."
+  (interactive)
+  (if-let* ((buffer (bound-and-true-p eldoc--doc-buffer))
+			((buffer-live-p buffer))
+			(window (get-buffer-window buffer)))
+	  (quit-window nil window)
+	(eldoc t)))
 
 (defun meow/display-buffer-in-side-window-fixed (buffer alist)
   "Like `display-buffer-in-side-window' but enforces WINDOW-HEIGHT/WIDTH
@@ -107,11 +120,12 @@ even when an existing window is reused. Claudeslop."
 		;;  (side . bottom)
 		;;  (window-height . 15)
 		;;  (preserve-size . (nil . t )))
+		;; borrow another window, only split if there is none
 		("^\\*eldoc"
-		 meow/display-buffer-in-side-window-fixed
-		 (side . bottom)
-		 (window-height . 4)
-		 (preserve-size . (nil . t)))
+		 (display-buffer-reuse-window
+		  display-buffer-use-some-window
+		  display-buffer-pop-up-window)
+		 (inhibit-same-window . t))
 		("\\*compilation\\*"
 		 display-buffer-reuse-window
 		 (inhibit-same-window . t))))

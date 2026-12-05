@@ -89,7 +89,7 @@
 	  (completion-at-point))))
 
 (general-def :states '(normal visual insert)
-  "M-i" #'eldoc
+  "M-i" #'meow/toggle-eldoc
   "M-c" #'meow/complete-with-consult)
 
 (use-package cape
