@@ -5,6 +5,30 @@
 
 (define-derived-mode vue-mode web-mode "vue")
 
+;; slop fix but it works i haven't read this
+;; lsp-volar forwards `tsserver/request' to (lsp-find-workspace 'ts-ls nil),
+;; which returns the *first* ts-ls workspace in the session, not the one for
+;; this project.  With two projects open, project B's vue server talks to
+;; project A's tsserver, which answers "No Project" forever.  Make it pick the
+;; ts-ls workspace registered for the vue server's own root folder.
+(defun meow/lsp-volar-tsserver-request-handler (orig volar-workspace params)
+  "Run ORIG with `lsp-find-workspace' scoped to VOLAR-WORKSPACE's root."
+  (let ((root (lsp--workspace-root volar-workspace))
+        (find (symbol-function 'lsp-find-workspace)))
+    (cl-letf (((symbol-function 'lsp-find-workspace)
+               (lambda (server-id &optional file-name)
+                 (if file-name
+                     (funcall find server-id file-name)
+                   (--first (eq (lsp--client-server-id (lsp--workspace-client it))
+                                server-id)
+                            (gethash root (lsp-session-folder->servers
+                                           (lsp-session))))))))
+      (funcall orig volar-workspace params))))
+
+(with-eval-after-load 'lsp-volar
+  (advice-add 'lsp-volar--tsserver-request-handler
+              :around #'meow/lsp-volar-tsserver-request-handler))
+
 (defun meow/vue-mode-setup ()
   "Setup for vue mode, run as a hook."
   (interactive)
