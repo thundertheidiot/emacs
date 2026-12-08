@@ -43,6 +43,9 @@
 			  (append electric-pair-pairs '((?' . ?')))
 			  tab-width 2
 			  emmet-indentation 2
+			  indent-tabs-mode nil
+			  web-mode-script-padding 0
+			  web-mode-style-padding 0
 			  web-mode-indent-style 1
 			  web-mode-code-indent-offset 2
 			  web-mode-css-indent-offset 2
