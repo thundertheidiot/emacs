@@ -10,6 +10,11 @@
   :config
   (fset #'jsonrpc--log-event #'ignore))
 
+(use-package refactor
+  :custom
+  ;; no stupid fixup hints in eldoc
+  (refactor-indications '(margin)))
+
 (require 'eglot-booster)
 (setq eglot-booster-io-only t)
 (eglot-booster-mode)
