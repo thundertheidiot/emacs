@@ -9,13 +9,24 @@
        (font-lock-add-keywords
         nil '(("\\_<:\\(?:\\sw\\|\\s_\\)+\\_>" 0 'meow-lisp-keyword-face))))))
 
+(defun meow/flycheck-eldoc-first ()
+  "Put flycheck errors first in eldoc, ahead of lsp/eglot hover and hints.
+The echo area only shows one line, and lsp-mode's default strategy only
+uses the first source that answers, so anything ahead of flycheck hides it."
+  (when flycheck-mode
+	(remove-hook 'eldoc-documentation-functions #'flycheck-eldoc-function t)
+	(add-hook 'eldoc-documentation-functions #'flycheck-eldoc-function -90 t)))
+
 (use-package flycheck
   :demand t
   :hook
   (prog-mode . flycheck-mode)
   (eglot-managed-mode . flycheck-mode)
   (flycheck-mode . (lambda () (flycheck-set-indication-mode 'left-fringe)))
+  (flycheck-mode . meow/flycheck-eldoc-first)
   :config
+  ;; native eglot bridge (flycheck >= 38; replaces the flycheck-eglot package)
+  (global-flycheck-eglot-mode 1)
   (add-to-list 'display-buffer-alist
 			   '((major-mode . flycheck-error-list-mode)
 				 meow/display-buffer-in-side-window-fixed
@@ -34,13 +45,6 @@
   :general
   (meow/leader
 	"sd" '("flycheck" . consult-flycheck)))
-
-;; integrate flycheck with eglot
-(use-package flycheck-eglot
-  :demand t
-  :after (flycheck eglot)
-  :config
-  (global-flycheck-eglot-mode 1))
 
 ;; autocompletion
 (use-package corfu
@@ -94,7 +98,7 @@
 	  (completion-at-point))))
 
 (general-def :states '(normal visual insert)
-  "M-i" #'eldoc
+  "M-i" #'meow/toggle-eldoc
   "M-c" #'meow/complete-with-consult)
 
 (use-package cape
@@ -153,7 +157,7 @@
 
 (use-package lispyville
   :hook (emacs-lisp-mode . lispyville-mode)
-  :hook (common-lisp-mode . lispyville-mode)
+  :hook (lisp-mode . lispyville-mode)
   :config
   (lispyville-set-key-theme
    '((operators normal)

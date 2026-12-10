@@ -68,13 +68,6 @@ Retry on `after-init-hook' and `server-after-make-frame-hook' until then."
   "Turn off line numbers 🤯."
   (display-line-numbers-mode 0))
 
-(add-to-list 'display-buffer-alist
-			 '("add-to-load-path"
-			   meow/display-buffer-in-side-window-fixed
-			   (side . bottom)
-			   (window-height . 15)
-			   (preserve-size . (nil . t ))))
-
 (defun add-to-load-path (packages)
   "Add PACKAGES from the Emacs flake to `load-path'."
   (interactive "sPackage(s): ")
@@ -152,5 +145,15 @@ Retry on `after-init-hook' and `server-after-make-frame-hook' until then."
 	   (when (eq (process-status process) 'exit)
 		 (funcall callback process buf))))
 	buf))
+
+(defun meow/nixdots-behind ()
+  "Return a warning when the running system isn't in nixdots HEAD."
+  (when-let* (((not (file-remote-p default-directory)))
+              (root (locate-dominating-file default-directory "flake/mksystem.nix"))
+              ((executable-find "nixdots-behind")))
+    (with-temp-buffer
+      (let ((default-directory root))
+        (unless (zerop (call-process "nixdots-behind" nil t))
+          (string-trim (buffer-string)))))))
 
 (provide 'meow-helpers)

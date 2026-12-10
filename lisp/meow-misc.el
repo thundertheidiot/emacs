@@ -4,6 +4,34 @@
 (setq-default tab-width 4
 			  c-basic-offset 4)
 
+;; the pwayl backend only enables text-input-v3 (fcitx5/mozc, and fcitx5's own
+;; trigger key) for buffers whose `text-conversion-style' is non-nil
+(setq-default text-conversion-style t)
+
+;; transient (20261101 / 0.13.9, also emacs 31 builtin) has the two setqs in
+;; `transient--suspend-text-conversion-style' swapped: entering a transient is a
+;; no-op and exiting it sets `overriding-text-conversion-style' to nil for good,
+;; which disables the IME in every buffer after the first magit/empv menu.  it
+;; only runs when `text-conversion-style' is non-nil, so the line above armed it
+(with-eval-after-load 'transient
+  (defun transient--suspend-text-conversion-style ()
+	(when (and (bound-and-true-p text-conversion-style)
+			   (bound-and-true-p overriding-text-conversion-style))
+	  (letrec ((suspended overriding-text-conversion-style)
+			   (fn (lambda ()
+					 (setq overriding-text-conversion-style suspended)
+					 (remove-hook 'transient-exit-hook fn))))
+		(setq overriding-text-conversion-style nil)
+		(add-hook 'transient-exit-hook fn)))))
+
+;; the pwayl backend serves the legacy text targets through x11-style
+;; converters, `text/plain' becomes "?" for non-ASCII and STRING/TEXT
+;; become Latin-1 bytes, this fixes pasting text to discord or other xwayland apps
+(dolist (target '(text/plain STRING TEXT))
+  (setf (alist-get target selection-converter-alist)
+		(lambda (selection _type value)
+		  (xselect-convert-to-string selection 'UTF8_STRING value))))
+
 (setq use-short-answers t
       native-comp-async-report-warnings-errors 'silent
 
@@ -40,7 +68,20 @@
       backward-delete-char-untabify-method nil)
 
 (use-package eldoc
-  :ensure nil)
+  :ensure nil
+  :custom
+  ;; keep the echo area to one line, and quiet while the doc buffer is visible
+  (eldoc-echo-area-use-multiline-p nil)
+  (eldoc-echo-area-prefer-doc-buffer t))
+
+(defun meow/toggle-eldoc ()
+  "Show eldoc documentation in another window, or give that window back."
+  (interactive)
+  (if-let* ((buffer (bound-and-true-p eldoc--doc-buffer))
+			((buffer-live-p buffer))
+			(window (get-buffer-window buffer)))
+	  (quit-window nil window)
+	(eldoc t)))
 
 (defun meow/display-buffer-in-side-window-fixed (buffer alist)
   "Like `display-buffer-in-side-window' but enforces WINDOW-HEIGHT/WIDTH
@@ -74,11 +115,17 @@ even when an existing window is reused. Claudeslop."
 			 "^\\*Embark Export")
 		 display-buffer-reuse-window
 		 (inhibit-same-window . t))
+		;; ("add-to-load-path"
+		;;  meow/display-buffer-in-side-window-fixed
+		;;  (side . bottom)
+		;;  (window-height . 15)
+		;;  (preserve-size . (nil . t )))
+		;; borrow another window, only split if there is none
 		("^\\*eldoc"
-		 meow/display-buffer-in-side-window-fixed
-		 (side . bottom)
-		 (window-height . 4)
-		 (preserve-size . (nil . t)))
+		 (display-buffer-reuse-window
+		  display-buffer-use-some-window
+		  display-buffer-pop-up-window)
+		 (inhibit-same-window . t))
 		("\\*compilation\\*"
 		 display-buffer-reuse-window
 		 (inhibit-same-window . t))))
@@ -102,15 +149,6 @@ Preserve window configuration when pressing ESC."
   (let ((buffer-quit-function (or buffer-quit-function #'ignore)))
     (funcall fun)))
 (advice-add #'keyboard-escape-quit :around #'advice!-keyboard-escape-quit-adv)
-
-;; better pixel scroll
-(use-package ultra-scroll
-  :init
-  (setq scroll-conservatively 101 ; important!
-        scroll-margin 0
-		jit-lock-defer-time 0.05)  ; defer fontification
-  :config
-  (ultra-scroll-mode 1))
 
 ;; this fixes rendering of eldoc for at least haskell language server
 (use-package markdown-mode

@@ -195,9 +195,10 @@ NUM is passed from the ultra scroll hook."
 					(:eval
 					 (meow/mode-line-org-clock))
 
-					(meow/mode-line-nyan-cat
-					 (:eval (when (mode-line-window-selected-p)
-							  (nyan-create))))
+					;; TODO nyan cat disabled: its XPM image cells crash the pwayl build now
+					;; (meow/mode-line-nyan-cat
+					;;  (:eval (when (mode-line-window-selected-p)
+					;; 		  (nyan-create))))
 					meow/mode-line-org-agenda))))
 
 ;; load on a new theme

@@ -8,7 +8,19 @@
   (eglot-sync-connect nil)
   (eglot-connect-timeout nil)
   :config
-  (fset #'jsonrpc--log-event #'ignore))
+  (fset #'jsonrpc--log-event #'ignore)
+
+  ;; eglot's capf records point when called, but only sends the request when
+  ;; corfu first asks for candidates (often after more typing, since corfu
+  ;; cancels on input).  On exit it rewinds to the old point and applies the
+  ;; server's range for the newer one, eating chars after point (`>)', `;').
+  ;; Re-running the capf whenever the input changes keeps the two in sync.
+  (advice-add #'eglot-completion-at-point :around #'cape-wrap-buster))
+
+(use-package refactor
+  :custom
+  ;; no stupid fixup hints in eldoc
+  (refactor-indications '(margin)))
 
 (require 'eglot-booster)
 (setq eglot-booster-io-only t)
@@ -67,7 +79,7 @@
 
 (use-package yasnippet
   :custom
-  (yas-snippets-dirs (expand-file-name "snippets" user-emacs-directory))
+  (yas-snippet-dirs (list (expand-file-name "snippets" user-emacs-directory)))
   :hook ((lsp-mode . yas-minor-mode)))
 
 (defun meow/lsp-supercomplete ()
