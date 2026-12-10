@@ -8,7 +8,14 @@
   (eglot-sync-connect nil)
   (eglot-connect-timeout nil)
   :config
-  (fset #'jsonrpc--log-event #'ignore))
+  (fset #'jsonrpc--log-event #'ignore)
+
+  ;; eglot's capf records point when called, but only sends the request when
+  ;; corfu first asks for candidates (often after more typing, since corfu
+  ;; cancels on input).  On exit it rewinds to the old point and applies the
+  ;; server's range for the newer one, eating chars after point (`>)', `;').
+  ;; Re-running the capf whenever the input changes keeps the two in sync.
+  (advice-add #'eglot-completion-at-point :around #'cape-wrap-buster))
 
 (use-package refactor
   :custom
