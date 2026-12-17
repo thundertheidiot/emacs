@@ -9,7 +9,7 @@
   # inputs.ewm.url = "git+https://codeberg.org/thundertheidiot/ewm.git?ref=dev";
   # inputs.ewm.url = "git+https://codeberg.org/ezemtsov/ewm.git?ref=crash-robustness";
   inputs.ewm.url = "git+https://codeberg.org/ezemtsov/ewm.git";
-  inputs.emacs-pwayl.url = "git+https://codeberg.org/ezemtsov/emacs.git?ref=wayland-31";
+  inputs.emacs-pwayl.url = "git+https://codeberg.org/ezemtsov/emacs.git?ref=wayland-32";
   inputs.emacs-pwayl.flake = false;
 
   # not sure if aly's fork does much, but it was apparently important for her
@@ -192,6 +192,15 @@
             // {
               package = pkgs.emacs31-pwayl.overrideAttrs (prev: {
                 src = inputs.emacs-pwayl;
+                # already upstream on wayland-32
+                patches = builtins.filter (
+                  p: !(pkgs.lib.hasSuffix "fix-arbitrary-code-execution-in-dot-dir-locals-dot-el-handling.patch" (toString p))
+                ) (prev.patches or [ ]);
+                buildInputs = (prev.buildInputs or [ ]) ++ [
+                  pkgs.libgbm
+                  pkgs.libdrm
+                  pkgs.libepoxy
+                ];
               });
             }
           );
